@@ -1,74 +1,61 @@
-import subprocess
-import sys
+import argparse
 import pandas as pd
-import streamlit as st
 
-from sp500_volatility.metrics import persistence_baseline, vix_baseline
+from sp500_volatility.metrics import compare, persistence_baseline, vix_baseline
+from sp500_volatility.preprocess import PROCESSED_PATH, TARGET, load_dataset
 from sp500_volatility.split import time_split
 from sp500_volatility.train import MODEL_PATH, RESULTS_PATH, load_model, load_results, predict
-from sp500_volatility.preprocess import PROCESSED_PATH, TARGET, load_dataset
 
 
-FORECASTS = {
-    TARGET: 'Observed',
-    'model': 'Model',
-    'persistence': 'Persistence (rv_5d)',
-    'vix': 'VIX rescaled',
-}
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description = 'Next-week realized volatility of S&P 500 stocks.')
+    parser.add_argument('--split', choices = ['valid', 'test'], default = 'test')
+    parser.add_argument('--symbol')
+    parser.add_argument('--date', type = pd.Timestamp, help = 'YYYY-MM-DD')
+    args = parser.parse_args()
+    if (args.symbol is None) != (args.date is None):
+        parser.error('--symbol and --date go together')
+    return args
 
 
-@st.cache_resource
-def get_model():
-    return load_model()
+def show_scores(model, df: pd.DataFrame, split: str) -> None:
+    selected = load_results()['selected']
+    print(f"Final model: {selected['name']} {selected['params']}")
+    print(f"{split}: {len(df):,} rows, {df['date'].min():%Y-%m-%d} to {df['date'].max():%Y-%m-%d}\n")
+    print(compare(df, predict(model, df), TARGET).round(5).to_string())
 
 
-@st.cache_data
-def get_test_forecasts() -> pd.DataFrame:
-    _, _, df = time_split(load_dataset())
-    df['model'] = predict(get_model(), df)
-    df['persistence'] = persistence_baseline(df)
-    df['vix'] = vix_baseline(df)
-    return df[['date', 'symbol', *FORECASTS]]
-
-
-def show_stock(df: pd.DataFrame) -> None:
-    symbol = st.selectbox('Stock', sorted(df['symbol'].unique()))
-    stock = df[df['symbol'] == symbol].set_index('date').sort_index()
-    date = st.selectbox(
-        'Date (forecast for the next 5 trading days)',
-        stock.index,
-        index = len(stock) - 1,
-        format_func = lambda d: f'{d:%Y-%m-%d}',
-    )
-
-    row = stock.loc[date]
-    for col, (key, label) in zip(st.columns(len(FORECASTS)), FORECASTS.items()):
-        col.metric(label, f'{row[key]:.2%}')
-
-    st.subheader(f'{symbol}: model vs observed volatility over the test period')
-    st.line_chart(stock[[TARGET, 'model']].rename(columns = FORECASTS), color = ['#9e9e9e', '#ff7f0e'])
-
-
-def show_scores() -> None:
-    results = load_results()
-    st.subheader('Test scores, all stocks (2022 onwards)')
-    st.caption(f"Final model: {results['selected']['name']} {results['selected']['params']}")
-    st.dataframe(pd.DataFrame(results['test']).T.round(5))
-
-
-def page() -> None:
-    st.title('Next-week volatility of S&P 500 stocks')
-    if not (PROCESSED_PATH.exists() and MODEL_PATH.exists() and RESULTS_PATH.exists()):
-        st.error('Missing dataset or model: run `uv run build-dataset` then `uv run train`.')
-        st.stop()
-    st.write('Realized volatility over the next 5 trading days, as a share of the price.')
-    show_stock(get_test_forecasts())
-    show_scores()
+def show_forecast(model, df: pd.DataFrame, symbol: str, date: pd.Timestamp) -> None:
+    stock = df[df['symbol'] == symbol]
+    if stock.empty:
+        raise SystemExit(f'Unknown symbol: {symbol}')
+    row = stock[stock['date'] == date]
+    if row.empty:
+        raise SystemExit(f"No data for {symbol} on {date:%Y-%m-%d} "
+                         f"(available from {stock['date'].min():%Y-%m-%d} to {stock['date'].max():%Y-%m-%d}, trading days only)")
+    values = {
+        'Observed': row[TARGET].iloc[0],
+        'Model': predict(model, row)[0],
+        'Persistence (rv_5d)': persistence_baseline(row).iloc[0],
+        'VIX rescaled': vix_baseline(row).iloc[0],
+    }
+    print(f'{symbol} on {date:%Y-%m-%d}, volatility over the next 5 trading days:')
+    for name, value in values.items():
+        print(f'  {name:<20} {value:6.2%}')
 
 
 def main() -> None:
-    subprocess.run([sys.executable, '-m', 'streamlit', 'run', __file__], check = True)
+    args = parse_args()
+    if not (PROCESSED_PATH.exists() and MODEL_PATH.exists() and RESULTS_PATH.exists()):
+        raise SystemExit('Missing dataset or model: run `uv run build-dataset` then `uv run train`.')
+    df = load_dataset()
+    model = load_model()
+    if args.symbol:
+        show_forecast(model, df, args.symbol.upper(), args.date)
+    else:
+        _, valid, test = time_split(df)
+        show_scores(model, valid if args.split == 'valid' else test, args.split)
 
 
 if __name__ == '__main__':
-    page()
+    main()

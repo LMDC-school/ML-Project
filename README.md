@@ -21,7 +21,9 @@ The raw data (Kaggle prices and companies, three FRED series) is in `data/`. The
 uv run build-dataset
 uv run train
 uv run app
+uv run app --split valid
+uv run app --symbol AAPL --date 2025-04-07
 ```
 
-`build-dataset` writes `data/processed/dataset.parquet`, `train` saves the final model and `results.json` in `models/`, and `app` starts the Streamlit demo at http://localhost:8501.
+`build-dataset` writes `data/processed/dataset.parquet` and `train` saves the final model and `results.json` in `models/`. `app` prints the test scores of the model and the two baselines (`--split valid` for validation), or with `--symbol` and `--date` the observed volatility and the three forecasts for one stock on one day.
 The notebooks in `notebooks/` use the `.venv` kernel.
