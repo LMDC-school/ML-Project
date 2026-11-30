@@ -1,36 +1,17 @@
 # Evaluation
 
-Code: `src/sp500_volatility/metrics.py`, `src/sp500_volatility/app.py`.
+Scores on the test set (2022-01-03 to 2026-09-25), for the final model and the two baselines:
 
-## Protocol
-
-1. Tune on the **validation** set (2019–2021, includes the COVID crash).
-2. Retrain on train + validation with the chosen settings.
-3. Report once on the **test** set (2022 onward), never used before.
-
-Every predictor is scored with RMSE, MAE and R² on next-week realized volatility, against two baselines:
-
-| Baseline | Prediction |
-|---|---|
-| Persistence | Next week's volatility = this week's (`rv_5d`) |
-| VIX | The VIX rescaled to 5 trading days: `VIXCLS / 100 * sqrt(5 / 252)` |
-
-Run with `uv run app --split valid` (or `--split test`).
-
-## Results
-
-TODO: fill in once the model is trained on the full dataset.
-
-| Predictor | RMSE | MAE | R² |
+| | RMSE | MAE | R² |
 |---|---|---|---|
-| Random forest | | | |
-| Persistence | | | |
-| VIX | | | |
+| Random forest | 0.0241 | 0.0147 | 0.304 |
+| Persistence (`rv_5d`) | 0.0316 | 0.0197 | -0.196 |
+| VIX rescaled | 0.0314 | 0.0186 | -0.182 |
 
-## Interpretation
+The model beats both baselines on every metric, with an RMSE about 23% lower. Both baselines have a negative R²: they do worse than simply predicting the average volatility of the period.
 
-TODO.
+The R² falls from 0.485 in validation to 0.304 in test, while the RMSE improves (0.0262 to 0.0241). The test period is calmer, with no week like March 2020, so there is less variance to explain.
 
-## Conclusion
+In real use, the model is usefull to rank stocks by expected risk for the coming week. It cannot anticipate a crash: its inputs are past volatility and the VIX.
 
-TODO: answer the central question: does the model beat both baselines on the test period?
+In notebook 02, the permutation importance puts `range_5d` first and gives almost nothing to `rv_5d` and `rv_20d`. These variables are strongly correlated: with one of them per group, `rv_5d` becomes the most important, so near zero means redundant here, not useless.

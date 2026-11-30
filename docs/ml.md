@@ -1,22 +1,11 @@
-# Machine learning
+# Machine learning approach
 
-Code: `src/sp500_volatility/train.py`. Exploration: `notebooks/02_split_train_eval.ipynb`.
+I measure quality with the RMSE on `rv_next5`, which is in the same unit as the target. MAE and R² are reported next to it.
 
-## Challenges
+The split is by time, never random: train until 2018-12-31, validation from 2019 to 2021, test from 2022. The target looks 5 trading days ahead, so I remove the last 5 dates of train and validation. Otherwise some targets would contain returns from the next block.
 
-- **Time dependence:** observations are ordered in time and correlated across stocks on the same day, so a random split would leak the future into training.
-- **Size:** about 2.9 million rows, so models must train in reasonable time.
-- **Skewed target:** volatility is heavily right-skewed with extreme spikes (2008, 2020).
+I train three candidates on train and score them on validation: a linear regression on `rv_5d`, `rv_20d` and `rv_60d` (the classic volatility forecast), a random forest on all features, and a `HistGradientBoostingRegressor` on all features. The forest and the boosting are tuned by hand on a small grid of 4 combinations each, as in the course.
 
-## Choices
+The rule is to keep the candidate with the lowest validation RMSE. The random forest wins with 0.02617. The boosting is close but a bit worse (0.02645), and the linear regression, with only three features, stays behind (0.02893).
 
-| Choice | Why |
-|---|---|
-| Time split: train 2000–2018, validation 2019–2021, test 2022 onward (`split.py`) | The model is always evaluated on a period it has never seen |
-| Random forest regressor (`train.py`, 10 trees to start) | Handles non-linear interactions between features, needs no scaling, robust to outliers, gives feature importances |
-
-## To do
-
-- TODO: tune the forest on the validation set (number of trees, `min_samples_leaf`, `max_features`).
-- TODO: decide whether to predict `log(RV)` instead of `RV`: the notebook argues for it (relative errors, more symmetric target), but the code still predicts `RV` directly.
-- TODO: compare with at least one other model (e.g. gradient boosting or a linear model on the same features).
+The chosen forest (`min_samples_leaf=50`, `max_features=1.0`) is retrained on train + validation, then scored once on the test set. `uv run train` does all of this and saves the trace in `models/results.json`.
