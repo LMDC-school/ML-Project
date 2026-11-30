@@ -18,3 +18,6 @@ data/full_dataset.csv
 # Pipeline outputs (rebuilt with `uv run build-dataset` and `uv run train`)
 data/processed/
 models/
+
+# Editor settings
+.vscode/
