@@ -19,13 +19,11 @@ FORECASTS = {
 
 @st.cache_resource
 def get_model():
-    """Load the final model once."""
     return load_model()
 
 
 @st.cache_data
 def get_test_forecasts() -> pd.DataFrame:
-    """Test period with the observed volatility, the model and both baselines."""
     _, _, df = time_split(load_dataset())
     df['model'] = predict(get_model(), df)
     df['persistence'] = persistence_baseline(df)
@@ -34,7 +32,6 @@ def get_test_forecasts() -> pd.DataFrame:
 
 
 def show_stock(df: pd.DataFrame) -> None:
-    """Forecasts for one stock and one date, then the model against reality over the test period."""
     symbol = st.selectbox('Stock', sorted(df['symbol'].unique()))
     stock = df[df['symbol'] == symbol].set_index('date').sort_index()
     date = st.selectbox(
@@ -53,7 +50,6 @@ def show_stock(df: pd.DataFrame) -> None:
 
 
 def show_scores() -> None:
-    """Test scores of the final model and both baselines, read from results.json."""
     results = load_results()
     st.subheader('Test scores, all stocks (2022 onwards)')
     st.caption(f"Final model: {results['selected']['name']} {results['selected']['params']}")
@@ -61,7 +57,6 @@ def show_scores() -> None:
 
 
 def page() -> None:
-    """The Streamlit page."""
     st.title('Next-week volatility of S&P 500 stocks')
     if not (PROCESSED_PATH.exists() and MODEL_PATH.exists() and RESULTS_PATH.exists()):
         st.error('Missing dataset or model: run `uv run build-dataset` then `uv run train`.')
@@ -72,7 +67,6 @@ def page() -> None:
 
 
 def main() -> None:
-    """Launch the Streamlit app (entry point of `uv run app`)."""
     subprocess.run([sys.executable, '-m', 'streamlit', 'run', __file__], check = True)
 
 
