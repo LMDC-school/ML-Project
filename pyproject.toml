@@ -5,14 +5,12 @@ description = "Predicting next-week realized volatility of S&P 500 stocks"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "graphviz",
-    "ipython",
     "joblib",
-    "matplotlib",
     "numpy",
     "pandas",
     "pyarrow",
     "scikit-learn",
+    "streamlit>=1.67.0",
 ]
 
 [project.scripts]
@@ -22,9 +20,9 @@ app = "sp500_volatility.app:main"
 
 [dependency-groups]
 dev = [
-    "dill",
     "ipykernel",
     "jupyter",
+    "matplotlib>=3.11.2",
     "nbstripout",
     "pre-commit",
 ]
