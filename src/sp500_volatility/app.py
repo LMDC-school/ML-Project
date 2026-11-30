@@ -49,7 +49,7 @@ def show_stock(df: pd.DataFrame) -> None:
         col.metric(label, f'{row[key]:.2%}')
 
     st.subheader(f'{symbol}: model vs observed volatility over the test period')
-    st.line_chart(stock[[TARGET, 'model']].rename(columns = FORECASTS))
+    st.line_chart(stock[[TARGET, 'model']].rename(columns = FORECASTS), color = ['#9e9e9e', '#ff7f0e'])
 
 
 def show_scores() -> None:
