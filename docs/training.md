@@ -1,6 +1,6 @@
 # Machine learning approach
 
-I measure quality with the RMSE on `rv_next5`, which is in the same unit as the target. MAE and R² are reported next to it.
+The metrics and why I chose them are explained in [evaluation.md](evaluation.md).
 
 The split is by time, never random: train until 2018-12-31, validation from 2019 to 2021, test from 2022. The target looks 5 trading days ahead, so I remove the last 5 dates of train and validation. Otherwise some targets would contain returns from the next block.
 

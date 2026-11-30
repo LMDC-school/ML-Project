@@ -1,5 +1,7 @@
 # Evaluation
 
+I measure quality with the RMSE on `rv_next5`, which is in the same unit as the target. MAE and R² are reported next to it. I chose the RMSE because it penalizes big errors heavily, and the costly mistake here is missing a very turbulent week.
+
 Scores on the test set (2022-01-03 to 2026-09-25), for the final model and the two baselines:
 
 | | RMSE | MAE | R² |
