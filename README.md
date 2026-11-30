@@ -23,5 +23,5 @@ uv run train
 uv run app
 ```
 
-`build-dataset` writes `data/processed/dataset.parquet`, `train` saves the final model and `results.json` in `models/`, and `app` opens the Streamlit demo.
+`build-dataset` writes `data/processed/dataset.parquet`, `train` saves the final model and `results.json` in `models/`, and `app` starts the Streamlit demo at http://localhost:8501.
 The notebooks in `notebooks/` use the `.venv` kernel.
