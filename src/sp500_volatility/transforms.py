@@ -14,14 +14,7 @@ FEATURE_COLS = [
 ]
 
 
-# ---------------------------------------------------------------------------
-# Project pipeline: raw files -> merged -> cleaned -> target + features
-# ---------------------------------------------------------------------------
-
 def load_raw(data_dir: Path = DATA_DIR) -> dict[str, pd.DataFrame]:
-    """
-    Load the Kaggle S&P 500 files and the three FRED series.
-    """
     data_dir = Path(data_dir)
     raw = {
         'stocks': pd.read_csv(data_dir / 'sp500_stocks.csv.xz', parse_dates = ['date']),
@@ -33,9 +26,6 @@ def load_raw(data_dir: Path = DATA_DIR) -> dict[str, pd.DataFrame]:
 
 
 def merge_datasets(raw: dict[str, pd.DataFrame]) -> pd.DataFrame:
-    """
-    Join company info (on symbol) and the FRED series (on date) to the daily prices.
-    """
     comp = raw['companies'][['symbol', 'sector', 'company', 'sub_industry']]
     df = raw['stocks'].merge(comp, on = 'symbol', how = 'left')
 
@@ -47,10 +37,6 @@ def merge_datasets(raw: dict[str, pd.DataFrame]) -> pd.DataFrame:
 
 
 def fill_macro(df: pd.DataFrame) -> pd.DataFrame:
-    """
-    Forward-fill the macro indicators by date: on a bond-market holiday,
-    use the previous trading day's value.
-    """
     macro = (df.groupby('date')[MACRO_COLS].first()
                .sort_index()
                .ffill())
@@ -60,10 +46,6 @@ def fill_macro(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def add_target(df: pd.DataFrame) -> pd.DataFrame:
-    """
-    Add daily log returns and the target: realized volatility over the next
-    5 trading days, sqrt(sum of the next 5 squared log returns), per stock.
-    """
     df = df.sort_values(['symbol', 'date']).reset_index(drop = True)
     df['log_close'] = np.log(df['close'])
     df['ret'] = df.groupby('symbol')['log_close'].diff()
@@ -75,14 +57,9 @@ def add_target(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def add_features(df: pd.DataFrame) -> pd.DataFrame:
-    """
-    Add the stock-level features. Each one uses only past data and is computed
-    per stock, so one stock never leaks into another. Expects add_target first.
-    """
     g = df.groupby('symbol')
 
     def past_rv(k):
-        # Rolling realized volatility over k days, rescaled to a weekly horizon
         return np.sqrt(g['ret_sq'].transform(lambda s: s.rolling(k).mean()) * 5)
 
     df['rv_5d'] = past_rv(5)
@@ -103,27 +80,16 @@ def add_features(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def drop_incomplete(df: pd.DataFrame) -> pd.DataFrame:
-    """
-    Drop rows where a feature or the target can't be computed
-    (start and end of each stock's history, zero prices).
-    """
     df = df.replace([np.inf, -np.inf], np.nan)
     return df.dropna(subset = FEATURE_COLS + [TARGET]).reset_index(drop = True)
 
 
 def drop_unreliable(df: pd.DataFrame) -> pd.DataFrame:
-    """
-    Drop rows with frozen prices (zero volatility over the next 5 days)
-    or zero traded volume: these quotes are stale, not real market moves.
-    """
     keep = (df[TARGET] > 0) & (df['volume'] > 0)
     return df[keep].reset_index(drop = True)
 
 
 def build_dataset(data_dir: Path = DATA_DIR) -> pd.DataFrame:
-    """
-    Run the full pipeline, from the raw files to the model-ready dataset.
-    """
     df = merge_datasets(load_raw(data_dir))
     df = fill_macro(df)
     df = add_target(df)
@@ -133,19 +99,16 @@ def build_dataset(data_dir: Path = DATA_DIR) -> pd.DataFrame:
 
 
 def save_dataset(df: pd.DataFrame, path: Path = PROCESSED_PATH) -> None:
-    """Save the model-ready dataset as parquet."""
     path = Path(path)
     path.parent.mkdir(parents = True, exist_ok = True)
     df.to_parquet(path, index = False)
 
 
 def load_dataset(path: Path = PROCESSED_PATH) -> pd.DataFrame:
-    """Load the model-ready dataset."""
     return pd.read_parquet(path)
 
 
 def main() -> None:
-    """Build the dataset from the raw files and save it."""
     dataset = build_dataset()
     save_dataset(dataset)
     print(f'Saved {len(dataset):,} rows x {dataset.shape[1]} columns to {PROCESSED_PATH}')

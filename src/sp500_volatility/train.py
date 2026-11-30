@@ -14,10 +14,8 @@ MODEL_PATH = Path('models') / 'final_model.joblib'
 RESULTS_PATH = Path('models') / 'results.json'
 RANDOM_STATE = 42
 
-# Classic volatility forecast: a linear mix of past weekly, monthly and quarterly volatility
 LINEAR_FEATURES = ['rv_5d', 'rv_20d', 'rv_60d']
 
-# name: (model class, features, fixed hyperparameters, grid of hyperparameters tuned on validation)
 CANDIDATES = {
     'linear': (LinearRegression, LINEAR_FEATURES, {}, [{}]),
     'random_forest': (
@@ -36,7 +34,6 @@ CANDIDATES = {
 
 
 def fit(name: str, params: dict, df: pd.DataFrame):
-    """Train candidate `name` with hyperparameters `params` on df."""
     model_class, features, fixed, _ = CANDIDATES[name]
     model = model_class(**fixed, **params)
     model.fit(df[features], df[TARGET])
@@ -44,12 +41,10 @@ def fit(name: str, params: dict, df: pd.DataFrame):
 
 
 def predict(model, df: pd.DataFrame):
-    """Predict with the features the model was trained on."""
     return model.predict(df[list(model.feature_names_in_)])
 
 
 def tune(name: str, df_trn: pd.DataFrame, df_val: pd.DataFrame) -> list[dict]:
-    """Train candidate `name` on df_trn for each point of its grid and score it on df_val."""
     runs = []
     for params in CANDIDATES[name][3]:
         model = fit(name, params, df_trn)
@@ -58,17 +53,14 @@ def tune(name: str, df_trn: pd.DataFrame, df_val: pd.DataFrame) -> list[dict]:
 
 
 def best_run(runs: list[dict]) -> dict:
-    """Run with the lowest validation RMSE."""
     return min(runs, key = lambda run: run['valid']['rmse'])
 
 
 def select(tuning: dict[str, list[dict]]) -> str:
-    """Name of the candidate with the lowest validation RMSE."""
     return min(tuning, key = lambda name: best_run(tuning[name])['valid']['rmse'])
 
 
 def validation_table(tuning: dict[str, list[dict]]) -> pd.DataFrame:
-    """One row per (candidate, hyperparameters), with its validation scores."""
     rows = [
         {'model': name, 'params': str(run['params']), **run['valid']}
         for name, runs in tuning.items() for run in runs
@@ -77,7 +69,6 @@ def validation_table(tuning: dict[str, list[dict]]) -> pd.DataFrame:
 
 
 def run_training(df: pd.DataFrame) -> tuple[object, dict]:
-    """Tune the candidates, retrain the best one on train + validation and score it once on test."""
     df_trn, df_val, df_tst = time_split(df)
     tuning = {name: tune(name, df_trn, df_val) for name in CANDIDATES}
     selected = select(tuning)
@@ -104,24 +95,20 @@ def run_training(df: pd.DataFrame) -> tuple[object, dict]:
 
 
 def save(model, results: dict, model_path: Path = MODEL_PATH, results_path: Path = RESULTS_PATH) -> None:
-    """Save the final model and the experiment results."""
     model_path.parent.mkdir(parents = True, exist_ok = True)
     joblib.dump(model, model_path)
     results_path.write_text(json.dumps(results, indent = 2))
 
 
 def load_model(path: Path = MODEL_PATH):
-    """Load the final model."""
     return joblib.load(path)
 
 
 def load_results(path: Path = RESULTS_PATH) -> dict:
-    """Load the experiment results."""
     return json.loads(Path(path).read_text())
 
 
 def main() -> None:
-    """Run the full training and print the validation and test scores."""
     model, results = run_training(load_dataset())
     save(model, results)
     tuning = {name: c['runs'] for name, c in results['candidates'].items()}
