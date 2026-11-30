@@ -1,6 +1,6 @@
 # Data preprocessing
 
-The code is in `src/sp500_volatility/transforms.py` and every step is shown in `notebooks/01_transforms.ipynb`.
+The code is in `src/sp500_volatility/preprocess.py` and every step is shown in `notebooks/preprocess.ipynb`.
 
 1. Merge: I join the company info on the symbol and the FRED series on the date.
 2. Fill the macro values: the only gaps are in the FRED columns, on bond-market holidays when stocks still trade. I forward-fill by date, so a holiday takes the previous day's value.

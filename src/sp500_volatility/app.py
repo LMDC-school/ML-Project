@@ -6,7 +6,7 @@ import streamlit as st
 from sp500_volatility.metrics import persistence_baseline, vix_baseline
 from sp500_volatility.split import time_split
 from sp500_volatility.train import MODEL_PATH, RESULTS_PATH, load_model, load_results, predict
-from sp500_volatility.transforms import PROCESSED_PATH, TARGET, load_dataset
+from sp500_volatility.preprocess import PROCESSED_PATH, TARGET, load_dataset
 
 
 FORECASTS = {

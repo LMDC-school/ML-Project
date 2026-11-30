@@ -14,4 +14,4 @@ The R² falls from 0.485 in validation to 0.304 in test, while the RMSE improves
 
 In real use, the model is usefull to rank stocks by expected risk for the coming week. It cannot anticipate a crash: its inputs are past volatility and the VIX.
 
-In notebook 02, the permutation importance puts `range_5d` first and gives almost nothing to `rv_5d` and `rv_20d`. These variables are strongly correlated: with one of them per group, `rv_5d` becomes the most important, so near zero means redundant here, not useless.
+In `notebooks/split-train-eval.ipynb`, the permutation importance puts `range_5d` first and gives almost nothing to `rv_5d` and `rv_20d`. These variables are strongly correlated: with one of them per group, `rv_5d` becomes the most important, so near zero means redundant here, not useless.

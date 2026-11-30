@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 [project.scripts]
-build-dataset = "sp500_volatility.transforms:main"
+build-dataset = "sp500_volatility.preprocess:main"
 train = "sp500_volatility.train:main"
 app = "sp500_volatility.app:main"
 

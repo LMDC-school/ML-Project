@@ -6,7 +6,7 @@ from scipy.spatial.distance import squareform
 from scipy.stats import spearmanr
 from sklearn.inspection import permutation_importance
 
-from sp500_volatility.transforms import TARGET
+from sp500_volatility.preprocess import TARGET
 
 
 N_SAMPLE = 50_000
