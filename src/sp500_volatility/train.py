@@ -8,6 +8,7 @@ from sklearn.linear_model import LinearRegression
 from sp500_volatility.metrics import compare, evaluate
 from sp500_volatility.split import EMBARGO_DAYS, TRAIN_END, VALID_END, time_split
 from sp500_volatility.preprocess import FEATURE_COLS, TARGET, load_dataset
+from sp500_volatility.preprocess import FEATURE_COLS, TARGET, exclude_outliers, load_dataset
 
 
 MODEL_PATH = Path('models') / 'final_model.joblib'
@@ -15,13 +16,15 @@ RESULTS_PATH = Path('models') / 'results.json'
 RANDOM_STATE = 42
 
 LINEAR_FEATURES = ['rv_5d', 'rv_20d', 'rv_60d']
+OUTLIER_PARAMS = {'contamination': 0.01, 'random_state': RANDOM_STATE}
+FOREST_FIXED = {'n_estimators': 40, 'max_samples': 0.1, 'n_jobs': -1, 'random_state': RANDOM_STATE}
 
 CANDIDATES = {
     'linear': (LinearRegression, LINEAR_FEATURES, {}, [{}]),
     'random_forest': (
         RandomForestRegressor,
         FEATURE_COLS,
-        {'n_estimators': 40, 'max_samples': 0.1, 'n_jobs': -1, 'random_state': RANDOM_STATE},
+        FOREST_FIXED,
         [{'min_samples_leaf': leaf, 'max_features': feat} for leaf in (50, 200) for feat in (0.5, 1.0)],
     ),
     'boosting': (
@@ -30,11 +33,20 @@ CANDIDATES = {
         {'max_iter': 300, 'early_stopping': False, 'random_state': RANDOM_STATE},
         [{'learning_rate': lr, 'max_leaf_nodes': leaves} for lr in (0.05, 0.1) for leaves in (31, 63)],
     ),
+    'forest_no_outliers': (
+        RandomForestRegressor,
+        FEATURE_COLS,
+        FOREST_FIXED,
+        [{'min_samples_leaf': leaf, 'max_features': 1.0, 'drop_outliers': True} for leaf in (50, 200)],
+    ),
 }
 
 
 def fit(name: str, params: dict, df: pd.DataFrame):
     model_class, features, fixed, _ = CANDIDATES[name]
+    params = dict(params)
+    if params.pop('drop_outliers', False):
+        df = exclude_outliers(df, features, OUTLIER_PARAMS)
     model = model_class(**fixed, **params)
     model.fit(df[features], df[TARGET])
     return model

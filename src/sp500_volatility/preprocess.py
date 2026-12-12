@@ -1,6 +1,7 @@
 from pathlib import Path
 import numpy as np
 import pandas as pd
+from sklearn.ensemble import IsolationForest
 
 
 DATA_DIR = Path('data')
@@ -87,6 +88,15 @@ def drop_incomplete(df: pd.DataFrame) -> pd.DataFrame:
 def drop_unreliable(df: pd.DataFrame) -> pd.DataFrame:
     keep = (df[TARGET] > 0) & (df['volume'] > 0)
     return df[keep].reset_index(drop = True)
+
+def find_outliers(df: pd.DataFrame, features: list[str], params: dict | None = None) -> pd.Series:
+    pred = IsolationForest(**(params or {})).fit_predict(df[features])
+    return pd.Series(pred == -1, index = df.index)
+
+
+def exclude_outliers(df: pd.DataFrame, features: list[str], params: dict | None = None) -> pd.DataFrame:
+    return df[~find_outliers(df, features, params)]
+
 
 
 def build_dataset(data_dir: Path = DATA_DIR) -> pd.DataFrame:
