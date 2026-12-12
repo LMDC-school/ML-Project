@@ -7,7 +7,6 @@ from sklearn.linear_model import LinearRegression
 
 from sp500_volatility.metrics import compare, evaluate
 from sp500_volatility.split import EMBARGO_DAYS, TRAIN_END, VALID_END, time_split
-from sp500_volatility.preprocess import FEATURE_COLS, TARGET, load_dataset
 from sp500_volatility.preprocess import FEATURE_COLS, TARGET, exclude_outliers, load_dataset
 
 
