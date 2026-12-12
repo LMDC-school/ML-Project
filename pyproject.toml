@@ -24,6 +24,8 @@ dev = [
     "matplotlib>=3.11.2",
     "nbstripout",
     "pre-commit",
+    "seaborn>=0.13.2",
+    "statsmodels>=0.15.0",
 ]
 
 [build-system]
