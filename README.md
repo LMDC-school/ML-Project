@@ -3,7 +3,7 @@
 I predict the realized volatility of each S&P 500 stock over the next 5 trading days, and check whether a machine learning model does better than two simple baselines.
 The documentation is in `docs/`: [overview](docs/overview.md), [data preprocessing](docs/preprocessing.md), [ML approach](docs/training.md) and [evaluation](docs/evaluation.md).
 
-Contributors: Louis
+Contributors: Arsène, Louis
 
 ## Installation
 

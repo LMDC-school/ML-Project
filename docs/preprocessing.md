@@ -9,6 +9,6 @@ The code is in `src/sp500_volatility/preprocess.py` and every step is shown in `
 4. Features: past volatility over 5, 20 and 60 days, high-low range, past returns, abnormal volume and the VIX close. They only use past data and are computed per stock, so nothing leaks from the future or from another stock. The two rate series are kept in the dataset but not used as features.
 5. Drop incomplete rows: at the start of each stock the rolling windows are not full, and at the end the target is unknown.
 6. Drop unreliable rows: a target of 0 means the price did not move for 5 days, and a volume of 0 means nothing traded. These are stale quotes (6,730 rows in total).
-7. Extreme returns are kept. They are real crashes, like AIG in September 2008, and the model has to see them.
+7. Extreme returns are kept in the dataset. They are real crashes, like AIG in September 2008, and the model has to see them. Removing outliers from the training rows is tested as a separate candidate, see [training.md](training.md).
 
 The final dataset has 2,910,308 rows for 503 stocks, from March 2000 to September 2026.
